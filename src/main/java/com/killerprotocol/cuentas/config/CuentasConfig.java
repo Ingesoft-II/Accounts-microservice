@@ -5,10 +5,14 @@ import java.time.Clock;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.mail.javamail.JavaMailSender;
 
+import com.killerprotocol.cuentas.adapter.in.web.HeaderJugadorResolver;
+import com.killerprotocol.cuentas.adapter.out.identity.DevIdentityVerifier;
+import com.killerprotocol.cuentas.adapter.out.identity.GoogleIdentityVerifierAdapter;
 import com.killerprotocol.cuentas.adapter.out.jwt.KeyStore;
 import com.killerprotocol.cuentas.adapter.out.jwt.NimbusTokenIssuer;
-import com.killerprotocol.cuentas.adapter.in.web.HeaderJugadorResolver;
+import com.killerprotocol.cuentas.adapter.out.mail.SmtpEmailSender;
 import com.killerprotocol.cuentas.adapter.out.persistence.JpaAccountRepository;
 import com.killerprotocol.cuentas.adapter.out.persistence.JpaChallengeRepository;
 import com.killerprotocol.cuentas.adapter.out.persistence.JpaRefreshTokenRepository;
@@ -65,6 +69,20 @@ public class CuentasConfig {
     public TokenIssuer tokenIssuer(KeyStore keyStore, CuentasProperties properties, Clock clock) {
         CuentasProperties.Jwt jwt = properties.jwt();
         return new NimbusTokenIssuer(keyStore, jwt.issuer(), jwt.audience(), jwt.ttlSec(), clock);
+    }
+
+    @Bean
+    public GoogleIdentityVerifier googleIdentityVerifier(CuentasProperties properties) {
+        String modo = properties.auth().google().mode();
+        if ("dev".equals(modo)) {
+            return new DevIdentityVerifier();
+        }
+        return new GoogleIdentityVerifierAdapter(properties.auth().google().clientId());
+    }
+
+    @Bean
+    public SmtpEmailSender smtpEmailSender(JavaMailSender mailSender) {
+        return new SmtpEmailSender(mailSender);
     }
 
     @Bean

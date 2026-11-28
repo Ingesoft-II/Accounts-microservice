@@ -10,8 +10,8 @@ spring:
   flyway:
     enabled: true
   mail:
-    host: localhost
-    port: 1025
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
     properties:
       mail:
         smtp:
@@ -43,6 +43,7 @@ cuentas:
   auth:
     google:
       mode: real
+      client-id: ${GOOGLE_CLIENT_ID:}
     two-factor:
       ttl-sec: 300
       max-attempts: 5

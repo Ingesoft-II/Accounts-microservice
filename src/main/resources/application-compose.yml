@@ -17,6 +17,7 @@ cuentas:
   auth:
     google:
       mode: ${CUENTAS_AUTH_GOOGLE_MODE:real}
+      client-id: ${GOOGLE_CLIENT_ID:}
   jwt:
     key-path: ${JWT_KEY_PATH:/keys/private.pem}
   bootstrap:

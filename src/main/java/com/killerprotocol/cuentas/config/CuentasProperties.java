@@ -6,8 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record CuentasProperties(Auth auth, Jwt jwt, Bootstrap bootstrap) {
 
     public record Auth(Google google, TwoFactor twoFactor, Refresh refresh) {
-
-        public record Google(String mode) {
+        public record Google(String mode, String clientId) {
         }
 
         public record TwoFactor(int ttlSec, int maxAttempts, int maxChallengesPerWindow, int windowSec) {
@@ -23,3 +22,4 @@ public record CuentasProperties(Auth auth, Jwt jwt, Bootstrap bootstrap) {
     public record Bootstrap(String moderatorEmail) {
     }
 }
+

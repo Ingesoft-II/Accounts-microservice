@@ -16,6 +16,7 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import com.killerprotocol.cuentas.domain.exception.CuentaBaneadaException;
 import com.killerprotocol.cuentas.domain.exception.CuentaNoEncontradaException;
 import com.killerprotocol.cuentas.domain.exception.CuentaSuspendidaException;
+import com.killerprotocol.cuentas.domain.exception.IdTokenInvalidoException;
 import com.killerprotocol.cuentas.domain.exception.DesafioInutilizableException;
 import com.killerprotocol.cuentas.domain.exception.DesafioInutilizableException.Motivo;
 import com.killerprotocol.cuentas.domain.exception.JugadorNoIdentificadoException;
@@ -29,6 +30,12 @@ import jakarta.servlet.http.HttpServletRequest;
 public class ApiExceptionHandler {
 
     private static final String BASE_PROBLEMAS = "https://killerprotocol.dev/problems/";
+
+    @ExceptionHandler(IdTokenInvalidoException.class)
+    public ProblemDetail idTokenInvalido(IdTokenInvalidoException ex, HttpServletRequest request) {
+        return problema(HttpStatus.UNAUTHORIZED, "id-token-invalido",
+                "ID token inválido", ex.getMessage(), request);
+    }
 
     @ExceptionHandler(CuentaBaneadaException.class)
     public ProblemDetail cuentaBaneada(CuentaBaneadaException ex, HttpServletRequest request) {
