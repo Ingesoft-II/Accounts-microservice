@@ -30,6 +30,14 @@ public class RefreshToken {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    public static RefreshToken reconstruir(UUID id, UUID accountId, String tokenHash, UUID familyId,
+                                           Instant expiresAt, Instant rotatedAt, Instant revokedAt, Clock clock) {
+        RefreshToken token = new RefreshToken(id, accountId, tokenHash, familyId, expiresAt, clock);
+        token.rotatedAt = rotatedAt;
+        token.revokedAt = revokedAt;
+        return token;
+    }
+
     public void rotar() {
         this.rotatedAt = clock.instant();
     }

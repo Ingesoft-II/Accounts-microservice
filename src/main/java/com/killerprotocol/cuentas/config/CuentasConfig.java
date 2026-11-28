@@ -9,6 +9,12 @@ import org.springframework.context.annotation.Configuration;
 import com.killerprotocol.cuentas.adapter.out.jwt.KeyStore;
 import com.killerprotocol.cuentas.adapter.out.jwt.NimbusTokenIssuer;
 import com.killerprotocol.cuentas.adapter.in.web.HeaderJugadorResolver;
+import com.killerprotocol.cuentas.adapter.out.persistence.JpaAccountRepository;
+import com.killerprotocol.cuentas.adapter.out.persistence.JpaChallengeRepository;
+import com.killerprotocol.cuentas.adapter.out.persistence.JpaRefreshTokenRepository;
+import com.killerprotocol.cuentas.adapter.out.persistence.repository.AccountSpringDataRepository;
+import com.killerprotocol.cuentas.adapter.out.persistence.repository.ChallengeSpringDataRepository;
+import com.killerprotocol.cuentas.adapter.out.persistence.repository.RefreshTokenSpringDataRepository;
 import com.killerprotocol.cuentas.application.ReglasAuth;
 import com.killerprotocol.cuentas.application.port.in.AuthenticateWithGoogleUseCase;
 import com.killerprotocol.cuentas.application.port.in.GetAccountUseCase;
@@ -118,5 +124,21 @@ public class CuentasConfig {
     @Bean
     public ListPublicProfilesUseCase listPublicProfiles(AccountRepository cuentas) {
         return new ListPublicProfilesService(cuentas);
+    }
+
+    @Bean
+    public AccountRepository jpaAccountRepository(AccountSpringDataRepository repo) {
+        return new JpaAccountRepository(repo);
+    }
+
+    @Bean
+    public ChallengeRepository jpaChallengeRepository(ChallengeSpringDataRepository repo, Clock clock) {
+        return new JpaChallengeRepository(repo, clock);
+    }
+
+    @Bean
+    public RefreshTokenRepository jpaRefreshTokenRepository(RefreshTokenSpringDataRepository repo,
+            Clock clock) {
+        return new JpaRefreshTokenRepository(repo, clock);
     }
 }

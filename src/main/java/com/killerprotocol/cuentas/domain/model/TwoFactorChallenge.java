@@ -40,9 +40,6 @@ public class TwoFactorChallenge {
         this.clock = clock;
     }
 
-    /**
-     * Crea un desafío: valida que el código tenga exactamente 6 dígitos y guarda.
-     */
     public static TwoFactorChallenge crear(UUID accountId, String codigo, String salt,
                                            Duration ttl, Clock clock) {
         Objects.requireNonNull(accountId, "accountId");
@@ -55,6 +52,13 @@ public class TwoFactorChallenge {
         Instant ahora = clock.instant();
         return new TwoFactorChallenge(UUID.randomUUID(), accountId,
                 Sha256.sha256Hex(salt + codigo), salt, ahora, ahora.plus(ttl), 0, null, clock);
+    }
+
+    public static TwoFactorChallenge reconstruir(UUID id, UUID accountId, String codeHash, String salt,
+                                                 Instant createdAt, Instant expiresAt, int attempts,
+                                                 Instant consumedAt, Clock clock) {
+        return new TwoFactorChallenge(id, accountId, codeHash, salt, createdAt, expiresAt,
+                attempts, consumedAt, clock);
     }
 
     public void registrarIntento(boolean estaCorrecto) {
