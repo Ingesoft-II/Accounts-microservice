@@ -11,6 +11,8 @@ public interface AccountRepository {
 
     Account buscarPorId(UUID id);
 
+    Account buscarPorId(String playerId);
+
     void guardar(Account cuenta);
 
     Set<Account> listarPublicosPorIds(Set<UUID> ids);

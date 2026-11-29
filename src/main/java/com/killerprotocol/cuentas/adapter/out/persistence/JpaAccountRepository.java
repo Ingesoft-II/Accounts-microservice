@@ -32,6 +32,18 @@ public class JpaAccountRepository implements AccountRepository {
     }
 
     @Override
+    public Account buscarPorId(String playerId) {
+        if (playerId == null) {
+            return null;
+        }
+        try {
+            return buscarPorId(UUID.fromString(playerId));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    @Override
     public void guardar(Account cuenta) {
         repo.save(aEntidad(cuenta));
     }

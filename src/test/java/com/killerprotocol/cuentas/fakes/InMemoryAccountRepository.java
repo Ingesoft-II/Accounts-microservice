@@ -31,6 +31,18 @@ public class InMemoryAccountRepository implements AccountRepository {
     }
 
     @Override
+    public Account buscarPorId(String playerId) {
+        if (playerId == null) {
+            return null;
+        }
+        try {
+            return porId.get(UUID.fromString(playerId));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    @Override
     public void guardar(Account cuenta) {
         porId.put(cuenta.id(), cuenta);
         porGoogleSubject.put(cuenta.googleSubject(), cuenta.id());
