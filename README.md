@@ -1,14 +1,36 @@
 # Accounts-microservice
 
-Servicio de **registro, autenticación y sanciones** de *Killer Protocol*.
-Autentica jugadores con **Google + código de un solo uso por correo (2FA)**, emite **JWT (RS256)**,
-rota **refresh tokens** y aplica **sanciones** desde Moderación.
+Servicio de **registro, autenticación y sanciones** de *Killer Protocol*. Autentica jugadores con
+**Google + 2FA por correo**, emite **JWT (RS256)** con **refresh tokens rotativos** y aplica
+**sanciones** de Moderación vía **RabbitMQ**.
 
 Puerto: **8081** · BD: `cuentas` (PostgreSQL 16) · Paquete base: `com.killerprotocol.cuentas`
 
 ---
 
-## Despliegue con Docker
+## Requisitos previos
+
+- **Docker + Docker Compose** — para levantar la pila local completa (API, PostgreSQL, RabbitMQ, MailHog).
+- **Java 21** — solo para desarrollo/ejecución sin Docker (perfil `dev` con el Maven Wrapper incluido).
+
+---
+
+## Arquitectura
+
+```mermaid
+graph TD
+    C[Cliente / Frontend] -->|REST 8081| A[API Cuentas - Spring Boot]
+    A --> P[(PostgreSQL 16)]
+    A --> R[RabbitMQ - sanciones y eventos]
+    A --> S[SMTP - códigos 2FA]
+    A --> G[Google Identity - verificación idToken]
+```
+
+Más detalle: [docs/01-arquitectura.md](docs/01-arquitectura.md) — arquitectura hexagonal, capas y reglas de dependencia.
+
+---
+
+## Despliegue rápido con Docker
 
 El [`docker-compose.yml`](docker-compose.yml) levanta la pila completa:
 
@@ -50,9 +72,7 @@ docker compose down        # conserva volúmenes (datos y clave JWT)
 docker compose down -v     # Borra también los volúmenes
 ```
 
----
-
-## Puertos
+### Puertos
 
 | Servicio | Puerto | Descripción |
 |---|---|---|
@@ -63,72 +83,14 @@ docker compose down -v     # Borra también los volúmenes
 
 ---
 
-## Flujo básico de login
+## Autenticación en resumen
 
-El servicio implementa autenticación en **3 pasos**:
+1. **`POST /api/v1/auth/google`** con el `idToken` de Google → el servicio lo verifica, crea la cuenta si es nueva y envía un código de 6 dígitos por correo; devuelve el `challengeId`.
+2. **`POST /api/v1/auth/2fa/verify`** con el `challengeId` y el código del correo → devuelve `accessToken` (JWT RS256, 15 min) + `refreshToken` (opaco, 7 días, rotativo).
+3. Usa el token en las rutas protegidas con el header `Authorization: Bearer <accessToken>`.
 
-### 1. Autenticación con Google
-
-El frontend obtiene un **ID token** de Google (usando Google Identity Services) y lo envía al backend:
-
-```http
-POST /api/v1/auth/google
-Content-Type: application/json
-
-{
-  "idToken": "<id-token-de-google>"
-}
-```
-
-**Respuesta (200):**
-```json
-{
-  "challengeId": "uuid-del-challenge",
-  "channel": "EMAIL",
-  "expiresInSec": 300
-}
-```
-
-El backend verifica el ID token contra Google, crea la cuenta si es nueva y envía un **código de 6 dígitos** por correo.
-
-### 2. Verificación 2FA
-
-El usuario recibe el código por correo (en MailHog: `http://localhost:8025`) y lo envía junto con el `challengeId`:
-
-```http
-POST /api/v1/auth/2fa/verify
-Content-Type: application/json
-
-{
-  "challengeId": "uuid-del-challenge",
-  "code": "123456"
-}
-```
-
-**Respuesta (200):**
-```json
-{
-  "accessToken": "eyJhbG...",
-  "refreshToken": "abc123...",
-  "expiresInSec": 900,
-  "player": {
-    "playerId": "uuid-del-jugador",
-    "displayName": "Nombre del usuario",
-    "roles": ["PLAYER"]
-  }
-}
-```
-
-Guarda el `accessToken` (JWT de 15 min) y el `refreshToken` (opaco, 7 días, rotativo).
-
-### 3. Usar el accessToken
-
-Incluye el `accessToken` en el header `Authorization` de las peticiones protegidas:
-
-```http
-GET /api/v1/accounts/me
-Authorization: Bearer eyJhbG...
-```
+- Diagramas de secuencia de los flujos: [docs/03-flujos.md](docs/03-flujos.md)
+- Referencia completa de endpoints, DTOs y errores (RFC 7807): [docs/02-api-endpoints.md](docs/02-api-endpoints.md)
 
 ---
 
@@ -154,12 +116,29 @@ Luego reinicia el contenedor:
 docker compose restart cuentas
 ```
 
+También puedes ejecutar la app sin Docker con el perfil `dev` (H2 en memoria): `./mvnw spring-boot:run` con `SPRING_PROFILES_ACTIVE=dev`.
+
 ---
 
-## Documentación adicional
+## Documentación
 
-- **API OpenAPI/Swagger**: `http://localhost:8081/swagger-ui.html`
+| Documento | Descripción |
+|---|---|
+| [docs/01-arquitectura.md](docs/01-arquitectura.md) | Arquitectura hexagonal, capas y reglas de dependencia |
+| [docs/02-api-endpoints.md](docs/02-api-endpoints.md) | Referencia REST completa (endpoints, DTOs, errores RFC 7807) |
+| [docs/03-flujos.md](docs/03-flujos.md) | Diagramas de secuencia de los flujos de negocio |
+| [docs/04-eventos-mensajeria.md](docs/04-eventos-mensajeria.md) | Contratos RabbitMQ (eventos publicados/consumidos) |
+| [docs/05-modelo-de-datos.md](docs/05-modelo-de-datos.md) | Esquema PostgreSQL y migraciones Flyway |
+| [docs/06-configuracion.md](docs/06-configuracion.md) | Propiedades, perfiles y variables de entorno |
+| [docs/07-desarrollo-y-testing.md](docs/07-desarrollo-y-testing.md) | Guía de contribución y estrategia de pruebas |
+| [docs/08-deployment-y-release.md](docs/08-deployment-y-release.md) | CI/CD, imágenes Docker y proceso de release |
+
+---
+
+## Enlaces útiles
+
+- **Swagger UI**: `http://localhost:8081/swagger-ui.html`
 - **Salud del servicio**: `http://localhost:8081/actuator/health`
-- **JWKS (clave pública JWT)**: `http://localhost:8081/.well-known/jwks.json`
-
-Para más detalles sobre endpoints, arquitectura hexagonal y configuración avanzada, consulta el código fuente en [`src/main/java`](src/main/java) y [`src/main/resources`](src/main/resources).
+- **JWKS (clave pública RS256)**: `http://localhost:8081/.well-known/jwks.json`
+- **RabbitMQ UI**: `http://localhost:15672` (`guest`/`guest`)
+- **MailHog UI**: `http://localhost:8025`
