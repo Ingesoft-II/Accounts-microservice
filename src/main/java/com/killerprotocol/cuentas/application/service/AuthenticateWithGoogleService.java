@@ -56,36 +56,35 @@ public class AuthenticateWithGoogleService implements AuthenticateWithGoogleUseC
         Objects.requireNonNull(idToken, "idToken");
         Instant ahora = clock.instant();
         GoogleIdentityVerifier.Identidad identidadVerificada = identidad.verify(idToken);
-
         Account cuenta = cuentas.buscarPorGoogleSubject(identidadVerificada.subject());
-        if (cuenta == null) {
 
+        if (cuenta == null) {
             Set<Role> roles = EnumSet.of(Role.PLAYER);
-            if (reglas.esModeratorBootstrap(identidadVerificada.email())) {
+            if (reglas.esModeratorBootstrap(identidadVerificada.email())) 
                 roles.add(Role.MODERATOR);
-            }
+
             cuenta = new Account(UUID.randomUUID(), identidadVerificada.email(),
                     Account.nombreSaneado(identidadVerificada.email()),
                     roles, AccountStatus.ACTIVE, null, identidadVerificada.subject(), null, ahora);
-            cuentas.guardar(cuenta);
+
+                    cuentas.guardar(cuenta);
         }
 
-        if (cuenta.esBaneada()) {
+        if (cuenta.esBaneada()) 
             throw new CuentaBaneadaException();
-        }
 
-        if (cuenta.estaSuspendidaHasta(ahora)) {
+        if (cuenta.estaSuspendidaHasta(ahora)) 
             throw new CuentaSuspendidaException(cuenta.suspendedUntil());
-        }
-        if (cuenta.levantarSuspencionVencida(ahora)) {
+
+        if (cuenta.levantarSuspencionVencida(ahora)) 
             cuentas.guardar(cuenta);
-        }
-        if (reglas.esModeratorBootstrap(identidadVerificada.email())) {
+
+        if (reglas.esModeratorBootstrap(identidadVerificada.email()))
             cuenta.otorgarRolModerator();
-        }
 
         long recientes = desafios.conteoRecientesPorEmail(identidadVerificada.email(),
                 ahora.minus(Duration.ofSeconds(reglas.ventanaSec())));
+
         if (recientes >= reglas.maxDesafiosPorVentana()) {
             throw new LimiteDesafiosExcedidoException();
         }

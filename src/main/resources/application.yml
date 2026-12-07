@@ -67,3 +67,5 @@ cuentas:
     ttl-sec: 900
   bootstrap:
     moderator-email: ""
+  messaging:
+    enabled: ${CUENTAS_MESSAGING_ENABLED:true}

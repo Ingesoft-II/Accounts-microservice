@@ -46,10 +46,12 @@ public class TwoFactorChallenge {
         Objects.requireNonNull(salt, "salt");
         Objects.requireNonNull(ttl, "ttl");
         Objects.requireNonNull(clock, "clock");
-        if (codigo == null || !codigo.matches("\\d{6}")) {
+
+        if (codigo == null || !codigo.matches("\\d{6}")) 
             throw new IllegalArgumentException("el código 2FA debe tener exactamente 6 dígitos");
-        }
+
         Instant ahora = clock.instant();
+
         return new TwoFactorChallenge(UUID.randomUUID(), accountId,
                 Sha256.sha256Hex(salt + codigo), salt, ahora, ahora.plus(ttl), 0, null, clock);
     }
@@ -62,10 +64,10 @@ public class TwoFactorChallenge {
     }
 
     public void registrarIntento(boolean estaCorrecto) {
-        if (estaAgotado()) {
+        if (estaAgotado()) 
             throw new DesafioInutilizableException(DesafioInutilizableException.Motivo.AGOTADO,
                     "se superaron los " + MAX_INTENTOS + " intentos permitidos");
-        }
+
         attempts++;
     }
 

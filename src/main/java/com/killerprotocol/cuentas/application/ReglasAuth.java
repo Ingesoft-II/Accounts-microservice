@@ -10,21 +10,21 @@ public record ReglasAuth(String moderatorEmail,
                          int refreshTtlDays) {
 
     public ReglasAuth {
-        if (twoFactorTtlSec <= 0) {
+        if (twoFactorTtlSec <= 0) 
             throw new IllegalArgumentException("twoFactorTtlSec debe ser positivo");
-        }
-        if (maxDesafiosPorVentana <= 0) {
+
+        if (maxDesafiosPorVentana <= 0) 
             throw new IllegalArgumentException("maxDesafiosPorVentana debe ser positivo");
-        }
-        if (ventanaSec <= 0) {
+
+        if (ventanaSec <= 0) 
             throw new IllegalArgumentException("ventanaSec debe ser positiva");
-        }
-        if (accessTtlSec <= 0) {
+
+        if (accessTtlSec <= 0) 
             throw new IllegalArgumentException("accessTtlSec debe ser positivo");
-        }
-        if (refreshTtlDays <= 0) {
+
+        if (refreshTtlDays <= 0) 
             throw new IllegalArgumentException("refreshTtlDays debe ser positivo");
-        }
+
     }
 
     public boolean esModeratorBootstrap(String email) {

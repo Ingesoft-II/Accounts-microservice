@@ -9,6 +9,7 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -189,50 +190,59 @@ public class CuentasConfig {
     }
 
     @Bean
-    public EventPublisher rabbitEventPublisher(RabbitTemplate rabbit, ObjectMapper json) {
-        return new RabbitEventPublisher(rabbit, json);
-    }
-
-    @Bean
     public ApplySanctionUseCase applySanction(AccountRepository cuentas,
             RefreshTokenRepository refreshTokens, Clock clock) {
         return new ApplySanctionService(cuentas, refreshTokens, clock);
     }
 
-    @Bean
-    public SancionAplicadaListener sancionAplicadaListener(ObjectMapper json,
-            ProcessedEventStore eventosProcesados, ApplySanctionUseCase aplicarSancion) {
-        return new SancionAplicadaListener(json, eventosProcesados, aplicarSancion);
-    }
+    /**
+     * Beans de mensajería RabbitMQ
+     */
+    @Configuration
+    @ConditionalOnProperty(prefix = "cuentas.messaging", name = "enabled",
+            havingValue = "true", matchIfMissing = true)
+    static class MensajeriaRabbit {
 
-    @Bean
-    public TopicExchange exchangeKillerAccounts() {
-        return new TopicExchange(EXCHANGE_ACCOUNTS, true, false);
-    }
+        @Bean
+        public EventPublisher rabbitEventPublisher(RabbitTemplate rabbit, ObjectMapper json) {
+            return new RabbitEventPublisher(rabbit, json);
+        }
 
-    @Bean
-    public TopicExchange exchangeKillerModeration() {
-        return new TopicExchange(EXCHANGE_MODERACION, true, false);
-    }
+        @Bean
+        public SancionAplicadaListener sancionAplicadaListener(ObjectMapper json,
+                ProcessedEventStore eventosProcesados, ApplySanctionUseCase aplicarSancion) {
+            return new SancionAplicadaListener(json, eventosProcesados, aplicarSancion);
+        }
 
-    @Bean
-    public Queue colaSancionAplicada() {
-        return QueueBuilder.durable(COLA_SANCION_APLICADA)
-                .withArgument("x-dead-letter-exchange", "")
-                .withArgument("x-dead-letter-routing-key", COLA_SANCION_DLQ)
-                .build();
-    }
+        @Bean
+        public TopicExchange exchangeKillerAccounts() {
+            return new TopicExchange(EXCHANGE_ACCOUNTS, true, false);
+        }
 
-    @Bean
-    public Queue colaSancionAplicadaDlq() {
-        return QueueBuilder.durable(COLA_SANCION_DLQ).build();
-    }
+        @Bean
+        public TopicExchange exchangeKillerModeration() {
+            return new TopicExchange(EXCHANGE_MODERACION, true, false);
+        }
 
-    @Bean
-    public Binding bindingSancionAplicada(Queue colaSancionAplicada,
-            TopicExchange exchangeKillerModeration) {
-        return BindingBuilder.bind(colaSancionAplicada)
-                .to(exchangeKillerModeration)
-                .with(ROUTING_KEY_SANCION_APLICADA);
+        @Bean
+        public Queue colaSancionAplicada() {
+            return QueueBuilder.durable(COLA_SANCION_APLICADA)
+                    .withArgument("x-dead-letter-exchange", "")
+                    .withArgument("x-dead-letter-routing-key", COLA_SANCION_DLQ)
+                    .build();
+        }
+
+        @Bean
+        public Queue colaSancionAplicadaDlq() {
+            return QueueBuilder.durable(COLA_SANCION_DLQ).build();
+        }
+
+        @Bean
+        public Binding bindingSancionAplicada(Queue colaSancionAplicada,
+                TopicExchange exchangeKillerModeration) {
+            return BindingBuilder.bind(colaSancionAplicada)
+                    .to(exchangeKillerModeration)
+                    .with(ROUTING_KEY_SANCION_APLICADA);
+        }
     }
 }

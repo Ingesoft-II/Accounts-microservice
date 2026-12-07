@@ -8,6 +8,9 @@ target/
 *.pem
 keys/
 
+# Estado del despliegue Docker (perfil `compose`)
+env.properties
+
 # IDE / editores
 .idea/
 .vscode/
