@@ -1,0 +1,149 @@
+# ============================================================================
+# CI · Killer Protocol — Cuentas (Accounts-microservice)
+# Testing automatizado en Pull Requests
+#
+#   Job 1: unit-tests
+#   Job 2: integration
+#   Job 3: ci-status
+#
+# Seguridad:
+#   - permissions mínimo.
+#   - Sin secretos en el workflow.
+#   - concurrency cancela runs obsoletos del mismo PR para ahorrar minutos.
+# ============================================================================
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress -e
+
+jobs:
+  # --------------------------------------------------------------------------
+  # Job 1 · Pruebas unitarias y de arquitectura (sin dependencias externas)
+  # --------------------------------------------------------------------------
+  unit-tests:
+    name: Pruebas unitarias
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Dar ejecución al wrapper de Maven
+        run: chmod +x mvnw
+
+      - name: Ejecutar pruebas unitarias
+        run: ./mvnw ${{ env.MAVEN_ARGS }} test
+
+      - name: Subir reportes de pruebas (unit)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-unit
+          path: target/surefire-reports/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # --------------------------------------------------------------------------
+  # Job 2 · Pruebas de integración 
+  # --------------------------------------------------------------------------
+  integration-tests:
+    name: Pruebas de integración
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: unit-tests
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Dar ejecución al wrapper de Maven
+        run: chmod +x mvnw
+
+      - name: Ejecutar pruebas de integración
+        run: ./mvnw ${{ env.MAVEN_ARGS }} -Pintegration verify
+
+      - name: Subir reportes de pruebas (integración)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-integration
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # --------------------------------------------------------------------------
+  # Job 3 · Estado agregado del pipeline
+  # --------------------------------------------------------------------------
+  ci-status:
+    name: Estado del CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [unit-tests, integration-tests]
+    if: always()
+
+    steps:
+      - name: Verificar resultado de los jobs
+        run: |
+          if [ "${{ needs.unit-tests.result }}" != "success" ] || \
+             [ "${{ needs.integration-tests.result }}" != "success" ]; then
+            echo "::error::El pipeline falló (unit=${{ needs.unit-tests.result }}, integration=${{ needs.integration-tests.result }})"
+            exit 1
+          fi
+          echo "Todas las pruebas pasaron ✅"
+
+      - name: Comentar resultado en el PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const unit = '${{ needs.unit-tests.result }}';
+            const integration = '${{ needs.integration-tests.result }}';
+            const ok = unit === 'success' && integration === 'success';
+            const icon = ok ? '✅' : '❌';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: [
+                `## ${icon} CI · Resultados de pruebas`,
+                '',
+                `| Suite | Estado |`,
+                `|---|---|`,
+                `| Pruebas unitarias + arquitectura | ${unit === 'success' ? '✅' : '❌ ' + unit} |`,
+                `| Pruebas de integración (Testcontainers) | ${integration === 'success' ? '✅' : '❌ ' + integration} |`,
+                '',
+                ok ? 'Listo para fusionar 🚀' : 'Revisa los logs del workflow para más detalles.'
+              ].join('\n')
+            });

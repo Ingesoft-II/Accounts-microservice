@@ -1,9 +1,9 @@
 # Despliegue Docker completo del microservicio Cuentas.
 #
-# Uso:
+# Uso local (construye la imagen desde el código):
 #   docker compose up -d --build
 #
-# Variables de estado: archivo `env.properties` en la raíz del repo (no versionado).
+# Variables de estado: archivo `env.properties` en la raíz del repo.
 # La plantilla está en `env.properties.example`.
 services:
   postgres:
@@ -42,8 +42,8 @@ services:
     restart: unless-stopped
 
   cuentas:
+    image: ${CUENTAS_IMAGE:-cuentas-local:${CUENTAS_VERSION:-${IMAGE_TAG:-0.0.1}}}
     build: .
-    image: cuentas-local:0.0.1
     container_name: cuentas
     ports:
       - "8081:8081"
