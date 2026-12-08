@@ -1,0 +1,62 @@
+# Despliegue Docker completo del microservicio Cuentas.
+#
+# Uso local (construye la imagen desde el código):
+#   docker compose up -d --build
+#
+# Variables de estado: archivo `env.properties` en la raíz del repo.
+# La plantilla está en `env.properties.example`.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cuentas-postgres
+    environment:
+      POSTGRES_DB: cuentas
+      POSTGRES_USER: cuentas
+      POSTGRES_PASSWORD: cuentas_pw
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cuentas -d cuentas"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - cuentas-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: cuentas-rabbitmq
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: cuentas-mailhog
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
+  cuentas:
+    image: ${CUENTAS_IMAGE:-cuentas-local:${CUENTAS_VERSION:-${IMAGE_TAG:-0.0.1}}}
+    build: .
+    container_name: cuentas
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./env.properties:/app/env.properties:ro
+      - cuentas-keys:/keys
+    restart: unless-stopped
+
+volumes:
+  cuentas-postgres-data:
+  cuentas-keys:

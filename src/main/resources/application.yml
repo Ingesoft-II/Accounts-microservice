@@ -1,0 +1,71 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: cuentas-service
+  jpa:
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          max-interval: 10000
+          multiplier: 2.0
+        default-requeue-rejected: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+            include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+cuentas:
+  auth:
+    google:
+      mode: real
+      client-id: ${GOOGLE_CLIENT_ID:}
+    two-factor:
+      ttl-sec: 300
+      max-attempts: 5
+      max-challenges-per-window: 3
+      window-sec: 600
+    refresh:
+      ttl-days: 7
+  jwt:
+    key-path: /keys/private.pem
+    issuer: killer-cuentas
+    audience: killer-api
+    ttl-sec: 900
+  bootstrap:
+    moderator-email: ""
+  messaging:
+    enabled: ${CUENTAS_MESSAGING_ENABLED:true}
