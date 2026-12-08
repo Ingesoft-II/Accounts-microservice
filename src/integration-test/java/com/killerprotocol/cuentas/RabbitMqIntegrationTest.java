@@ -98,8 +98,9 @@ class RabbitMqIntegrationTest {
     @Test
     void loginNuevoPublicaJugadorRegistradoEnRabbitReal() throws Exception {
         String cola = "test.jugador.registrado." + UUID.randomUUID();
-        admin.declareQueue(new Queue(cola, false));
-        admin.declareBinding(BindingBuilder.bind(new Queue(cola, false))
+        Queue temporal = new Queue(cola, true);
+        admin.declareQueue(temporal);
+        admin.declareBinding(BindingBuilder.bind(temporal)
                 .to(exchangeKillerAccounts).with("jugador.registrado"));
 
         ChallengeCreado creado = authenticate.authenticate("dev:ana@kp.test");
@@ -109,7 +110,7 @@ class RabbitMqIntegrationTest {
         Message msg = rabbitTemplate.receive(cola, 15_000);
         assertThat(msg).as("el evento jugador.registrado debe viajar por RabbitMQ").isNotNull();
 
-        assertThat(msg.getMessageProperties().getDeliveryMode())
+        assertThat(msg.getMessageProperties().getReceivedDeliveryMode())
                 .isEqualTo(MessageDeliveryMode.PERSISTENT);
         assertThat(msg.getMessageProperties().getContentType()).isEqualTo("application/json");
 
