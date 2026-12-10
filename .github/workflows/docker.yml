@@ -1,8 +1,22 @@
-name: Release
+# ============================================================================
+# Docker · Killer Protocol — Cuentas (Accounts-microservice)
+# Construcción y publicación automática de imagen en GitHub Container Registry
+#
+#   Trigger: push a la rama main
+#
+#   - La PR únicamente valida (CI)
+#   - Al hacer merge a main, se construye y publica la imagen automáticamente
+#
+# Seguridad:
+#   - permissions mínimo
+#   - Sin secretos en el workflow
+#   - Concurrency evita builds simultáneos en main
+# ============================================================================
+name: Docker
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,9 +28,16 @@ env:
 
 jobs:
   build-and-push:
+    name: Build & Push
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    concurrency:
+      group: docker-${{ github.ref }}
+      cancel-in-progress: true
+
     steps:
-      - name: Checkout
+      - name: Checkout del código
         uses: actions/checkout@v4
 
       - name: Configurar Docker Buildx
@@ -35,12 +56,11 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+            type=raw,value={{branch}}-{{sha}}
 
-      - name: Construir y publicar
+      - name: Construir y publicar imagen
         uses: docker/build-push-action@v6
         with:
           context: .
